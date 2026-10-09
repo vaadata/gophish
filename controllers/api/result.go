@@ -11,16 +11,16 @@ import (
 )
 
 const (
-	RESULT_ACTION_OPEN   = 0
-	RESULT_ACTION_CLICK  = iota
-	RESULT_ACTION_SUBMIT = iota
+	RESULT_ACTION_OPEN    = 0
+	RESULT_ACTION_CLICK   = iota
+	RESULT_ACTION_SUBMIT  = iota
 	RESULT_ACTION_SESSION = iota
 )
 
 type resultData struct {
-	IP        string                 `json:"address"`
-	UserAgent string                 `json:"user-agent"`
-	Data      map[string]interface{} `json:"data"` // Capture submitted data
+	IP        string     `json:"address"`
+	UserAgent string     `json:"user-agent"`
+	Payload   url.Values `json:"payload"`
 }
 
 func (as *Server) ResultOpen(w http.ResponseWriter, r *http.Request) {
@@ -55,14 +55,9 @@ func (as *Server) handleResult(action int, w http.ResponseWriter, r *http.Reques
 
 		// Convert map[string]interface{} to map[string][]string
 		payload := url.Values{}
-		for key, value := range c.Data {
-			switch v := value.(type) {
-			case string:
-				payload.Add(key, v)
-			case []string:
-				for _, item := range v {
-					payload.Add(key, item)
-				}
+		for key, value := range c.Payload {
+			for _, item := range value {
+				payload.Add(key, item)
 			}
 		}
 
@@ -72,6 +67,7 @@ func (as *Server) handleResult(action int, w http.ResponseWriter, r *http.Reques
 		}
 		d.Browser["address"] = c.IP
 		d.Browser["user-agent"] = c.UserAgent
+		d.Payload = c.Payload
 
 		rs, err := models.GetResult(id)
 		if err != nil {
